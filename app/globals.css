@@ -97,6 +97,7 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
+  overflow-x: clip; /* safety net: no screen may push the page sideways on a phone */
   background:
     radial-gradient(1100px 520px at 85% -120px, rgba(255,176,32,.07), transparent 60%),
     radial-gradient(900px 600px at -10% 0%, rgba(47,155,255,.06), transparent 55%),
@@ -333,7 +334,7 @@ details[open] summary::after { content: "–"; }
   background: var(--card); border: 1px solid var(--edge); border-radius: var(--r-lg);
   box-shadow: var(--shadow-sm);
 }
-.ctl { display: grid; gap: var(--s3); }
+.ctl { display: grid; gap: var(--s3); grid-template-columns: minmax(0, 1fr); min-width: 0; }
 
 /* Stat strip: headline numbers (dashboard summary, locate details). */
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s3); }
@@ -434,7 +435,7 @@ header .actions { margin: 0; }
 }
 
 /* Kind chips: toggle utilities on/off. Pressed = visible. */
-.chips { display: flex; gap: var(--s2); overflow-x: auto; padding: 2px 2px var(--s2);
+.chips { display: flex; gap: var(--s2); overflow-x: auto; max-width: 100%; min-width: 0; padding: 2px 2px var(--s2);
   scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .chips::-webkit-scrollbar { display: none; }
 .chips.static { flex-wrap: wrap; overflow: visible; padding: 0; }
@@ -541,7 +542,8 @@ main.narrow.centered { min-height: calc(100dvh - var(--header-h)); align-content
 
 /* Locate — control strip (kinds + settings). */
 .kindbar {
-  display: grid; gap: var(--s2); padding: var(--s3) var(--s4) var(--s2);
+  display: grid; gap: var(--s2); grid-template-columns: minmax(0, 1fr); min-width: 0;
+  padding: var(--s3) var(--s4) var(--s2);
   background: var(--card); border: 1px solid var(--edge); border-radius: var(--r-lg);
   box-shadow: var(--shadow-sm);
 }
@@ -817,7 +819,7 @@ main.narrow.centered { min-height: calc(100dvh - var(--header-h)); align-content
 }
 .dialogform { display: grid; gap: var(--s4); }
 .dialogactions { justify-content: flex-end; flex-wrap: wrap; }
-.chips-wrap { position: relative; }
+.chips-wrap { position: relative; min-width: 0; max-width: 100%; overflow: hidden; }
 .chips-wrap::after {
   content: ""; position: absolute; top: 0; right: 0; bottom: var(--s2); width: 44px;
   pointer-events: none;

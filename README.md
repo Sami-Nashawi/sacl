@@ -69,6 +69,9 @@ A sheet layout often links other drawings (external references) instead of conta
 
 **Rule (Sami, 2026-12-26): every version/package update must add an entry here, newest first, saying what was added, fixed or updated in that version. No version ships without its changelog entry.**
 
+### 2026-12-27 — Phone chips overflow fix (`sacl-phone-chips-overflow-fix.zip`)
+- Layout details (locate) page on phone: the utilities chip row (All, Gas, Etisalat, …) no longer pushes the page sideways. The chip row scrolls inside its card; the page itself does not overflow-x. Root cause was grid columns sizing to the chips' full width instead of the phone width.
+
 ### 2026-12-26 — Colour warning fix (`sacl-colour-warning-fix.zip`)
 - Recolour near-duplicate warning now names the **nearest** kind, not the first within threshold (live bug: AN-GS 0 set 1 step from AN-GS INT warned about Irrigation).
 - Warning threshold tightened (70 → 45) so default muted unknown-kind shades no longer warn against Sewerage/Irrigation; only truly hard-to-tell-apart colours warn. Still never blocks.
