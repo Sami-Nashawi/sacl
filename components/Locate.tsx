@@ -39,6 +39,7 @@ export default function Locate({ title, lines, zone, offline, testStart }: Props
   const [hidden, setHidden] = useState<string[]>([]);
   const [pinned, setPinned] = useState<string | null>(null);
   const [targetId, setTargetId] = useState<string | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
   usePageTitle(title);
 
   // Where "you" are: the live GPS fix if we have one, otherwise the simulated dot.
@@ -110,6 +111,7 @@ export default function Locate({ title, lines, zone, offline, testStart }: Props
   // step, so auto-retargeting can never swap it for a same-kind neighbour.
   const lock = (id: string) => { setPinned(id); setTargetId(id); };
 
+  const utilitiesLabel = `Utilities · ${fmtCount(allKinds.length - hidden.length)} of ${fmtCount(allKinds.length)}`;
   return (
     <>
       <AppHeader title={title} back right={
@@ -117,61 +119,91 @@ export default function Locate({ title, lines, zone, offline, testStart }: Props
           {!live ? "Test mode" : blocked ? "Location blocked" : waiting ? "Waiting for GPS" : `GPS ±${accuracy.toFixed(0)} m`}
         </span>
       } />
-      <main className="locate">
+      <main className="locate mapfirst">
         <div className="alerts">
           {live && gps.error && <p role="alert" className="alert">{gps.error}</p>}
           {offline && <p className="banner warn">Offline copy saved on this device.</p>}
         </div>
-        <section className="ctl">
-          {allKinds.length > 0 && (
-            <div className="kindbar">
-              <div className="kindbar-head">
-                <span className="eyebrow">Utilities</span>
-                <span className="count">{fmtCount(allKinds.length - hidden.length)} of {fmtCount(allKinds.length)} shown</span>
-              </div>
-              <LayerChips lines={lines} hidden={hidden} onToggle={toggleLayer} onShowAll={() => setHidden([])} />
+
+        {/* Map first: the map is the screen; guidance sits in a card over its
+            bottom edge, utilities/settings live in a sheet opened on demand,
+            so nothing pushes the distance or the map below the fold. */}
+        <div className="locate-stage">
+          <section className="card plan">
+            <div className="planbar">
+              <span className="eyebrow">Map</span>
+              <span className="count">{fmtCount(visible.length)} {visible.length === 1 ? "line" : "lines"} shown</span>
             </div>
-          )}
-          <Controls forward={forward} onForward={setForward} live={live} onLive={setLive} simAccuracy={simAccuracy} onSimAccuracy={setSimAccuracy} />
-        </section>
-        {target ? (
-          <section className={`card hero s-${state}`} aria-live="polite">
-            {!waiting && <div className="targetrow">
-              <span className="swatch" style={{ background: line.color }} />
-              <b>{line.name}</b>
-              {line.layer && line.layer !== line.name && <span className="rolechip">{line.layer}</span>}
-              {pinned ? <button className="btn sm" onClick={() => setPinned(null)}>Locked. Tap for auto</button> : <span className="rolechip">Auto</span>}
-              {allKinds.length > 1 && (hidden.length === 0
-                ? <button className="btn sm" onClick={() => setHidden(allKinds.filter((k) => k !== (line.layer ?? "")))}>Only {(line.layer || "this kind").trim()}</button>
-                : <button className="btn sm" onClick={() => setHidden([])}>Show all kinds</button>)}
-            </div>}
-            {waiting ? (
-              <Headline g={g} waiting={waiting} accuracy={accuracy} follow={follow} blocked={blocked} />
-            ) : (<>
-              <p className="modetag">{follow ? "FOLLOW" : "FIND"}</p>
-              {follow
-                ? <LaneView side={g.side} distance={g.distance} accuracy={accuracy} color={line.color} />
-                : <CompassArrow bearing={g.bearing} facing={facing} source={source} status={compass.status} unreliable={compass.unreliable} onEnable={compass.request} />}
-              <Headline g={g} waiting={waiting} accuracy={accuracy} follow={follow} />
-            </>)}
-            {next && !waiting && (
-              <div className="banner bend nextpart">
-                <span>{g.beyond ? "This part ends here." : `This part ends in ${fmtLength(g.remaining)}.`} Next: <b>{next.name}</b>, {fmtDistance(next.g.distance)} {next.g.cardinal}.</span>
-                <button className="btn sm" onClick={() => lock(next.id)}>Go to it</button>
-              </div>
-            )}
-            {follow && !waiting && <p className="herofoot">Walking {forward ? "start to end" : "end to start"}. Flips by itself if you turn around.</p>}
+            <MapView lines={visible} targetId={waiting ? "" : targetKey} zone={zone} position={waiting ? null : position} nearest={g.nearest} accuracy={accuracy}
+              interactive={!live} onPick={setSimPos} onSelect={lock} fitKey={title} />
+            <p className="note mapnote">{"Tap a line on the map to lock onto it." + (live ? "" : " Test mode: tap empty map to move your position.")}</p>
           </section>
-        ) : <section className="card hero-empty"><p className="note">All kinds of lines are hidden. Turn one back on above.</p></section>}
-        <section className="card plan">
-          <div className="planbar">
-            <span className="eyebrow">Map</span>
-            <span className="count">{fmtCount(visible.length)} {visible.length === 1 ? "line" : "lines"} shown</span>
-          </div>
-          <MapView lines={visible} targetId={waiting ? "" : targetKey} zone={zone} position={waiting ? null : position} nearest={g.nearest} accuracy={accuracy}
-            interactive={!live} onPick={setSimPos} onSelect={lock} fitKey={title} />
-          <p className="note">{live ? "Tap a line on the map to lock onto it." : "Test mode: tap the map to move your position."}</p>
-        </section>
+
+          {target ? (
+            <section className={`card hero s-${state}`} aria-live="polite">
+              {!waiting && <div className="targetrow">
+                <span className="swatch" style={{ background: line.color }} />
+                <b>{line.name}</b>
+                {line.layer && line.layer !== line.name && <span className="rolechip">{line.layer}</span>}
+                <span className="rolechip">{pinned ? "Locked" : "Auto"}</span>
+              </div>}
+              {waiting ? (
+                <Headline g={g} waiting={waiting} accuracy={accuracy} follow={follow} blocked={blocked} />
+              ) : (<>
+                <p className="modetag">{follow ? "FOLLOW" : "FIND"}</p>
+                <div className="guidance-main">
+                  {follow
+                    ? <LaneView side={g.side} distance={g.distance} accuracy={accuracy} color={line.color} />
+                    : <CompassArrow bearing={g.bearing} facing={facing} source={source} status={compass.status} unreliable={compass.unreliable} onEnable={compass.request} />}
+                  <div className="guidance-text">
+                    <Headline g={g} waiting={waiting} accuracy={accuracy} follow={follow} />
+                  </div>
+                </div>
+              </>)}
+              {next && !waiting && (
+                <div className="banner bend nextpart">
+                  <span>{g.beyond ? "This part ends here." : `This part ends in ${fmtLength(g.remaining)}.`} Next: <b>{next.name}</b>, {fmtDistance(next.g.distance)} {next.g.cardinal}.</span>
+                  <button className="btn" onClick={() => lock(next.id)}>Go to it</button>
+                </div>
+              )}
+              {follow && !waiting && <p className="herofoot">Walking {forward ? "start to end" : "end to start"}. Flips by itself if you turn around.</p>}
+              <div className="heroactions">
+                <button className="btn" aria-expanded={sheetOpen} onClick={() => setSheetOpen((o) => !o)}>{utilitiesLabel} {sheetOpen ? "⌄" : "⌃"}</button>
+                {pinned
+                  ? <button className="btn" onClick={() => setPinned(null)}>Locked. Tap for auto</button>
+                  : allKinds.length > 1 && (hidden.length === 0
+                    ? <button className="btn primary" onClick={() => setHidden(allKinds.filter((k) => k !== (line.layer ?? "")))}>Only {(line.layer || "this kind").trim()}</button>
+                    : <button className="btn primary" onClick={() => setHidden([])}>Show all kinds</button>)}
+              </div>
+            </section>
+          ) : (
+            <section className="card hero hero-empty s-wait">
+              <p className="label">All kinds of lines are hidden</p>
+              <p className="sub">Turn one back on to start guidance.</p>
+              <div className="heroactions">
+                <button className="btn primary" aria-expanded={sheetOpen} onClick={() => setSheetOpen((o) => !o)}>{utilitiesLabel} ⌃</button>
+                <button className="btn" onClick={() => setHidden([])}>Show all kinds</button>
+              </div>
+            </section>
+          )}
+
+          {/* Utilities + settings sheet: every chip wrapped and visible, no
+              sideways scroll, on phone and desktop. On desktop it is a static
+              panel under the guidance; on phone it slides over the bottom. */}
+          <section className={`sheet${sheetOpen ? " open" : ""}`} aria-label="Utilities and settings">
+            <div className="sheet-head">
+              <span className="eyebrow">Utilities</span>
+              <span className="count">{fmtCount(allKinds.length - hidden.length)} of {fmtCount(allKinds.length)} shown</span>
+              <button className="btn sm sheet-close" onClick={() => setSheetOpen(false)}>Close</button>
+            </div>
+            {allKinds.length > 0 && (
+              <LayerChips lines={lines} hidden={hidden} onToggle={toggleLayer} onShowAll={() => setHidden([])} />
+            )}
+            <Controls forward={forward} onForward={setForward} live={live} onLive={setLive} simAccuracy={simAccuracy} onSimAccuracy={setSimAccuracy} />
+          </section>
+          {sheetOpen && <button className="sheet-backdrop" aria-label="Close utilities" onClick={() => setSheetOpen(false)} />}
+        </div>
+
         {target && !waiting && <Details distance={g.distance} g={g} zone={zone} start={line.pts[0]} here={position} accuracy={accuracy} weakFix={hasFix && accuracy > 5} />}
         {!waiting && <NearbyLines others={others} onLock={lock} />}
       </main>

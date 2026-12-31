@@ -134,6 +134,22 @@ describe("locate screen", () => {
     expect(target(container)).toBe("Etisalat 1");        // shown again
   });
 
+  it("map-first: utilities live in a sheet opened from the guidance card", () => {
+    const { container } = screen();
+    standAt(0, 0);
+    const sheet = container.querySelector(".sheet")!;
+    expect(sheet.className).not.toContain("open");
+    // Guidance card comes after the map in the stage (map first), chips inside the sheet.
+    expect(container.querySelector(".locate-stage .plan")).not.toBeNull();
+    expect(sheet.querySelectorAll(".chips .chip").length).toBeGreaterThan(1);
+    const open = [...container.querySelectorAll(".heroactions button")].find((b) => b.textContent?.includes("Utilities")) ?? null;
+    click(open);
+    expect(container.querySelector(".sheet")!.className).toContain("open");
+    expect(open!.getAttribute("aria-expanded")).toBe("true");
+    click(container.querySelector(".sheet-close"));
+    expect(container.querySelector(".sheet")!.className).not.toContain("open");
+  });
+
   it("warns when a second line is very close", () => {
     const { container } = screen();
     standAt(0, -13.5);                   // Etisalat about 19.5 m, IRR about 13.6 m: no warning

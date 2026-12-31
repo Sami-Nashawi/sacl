@@ -6,6 +6,8 @@ import type { Line, Pt } from "@/lib/engine";
 import { fromLatLon, toLatLon } from "@/lib/geo";
 import { MAP_LAYERS, minZoomForExtent } from "@/lib/map";
 import { isProposedKind } from "@/lib/utility";
+import { decideTap, metresPerPixel, TAP_TOLERANCE_PX, type TapCandidate } from "@/lib/map-select";
+import { fmtDistance } from "@/lib/format";
 
 type Props = {
   lines: Line[]; targetId: string; zone: number; position: Pt | null; nearest: Pt; accuracy: number; // position null = no GPS fix yet: draw no "you" dot
@@ -34,7 +36,19 @@ function midPoint(pts: Pt[]): Pt {
 export default function MapView({ lines, targetId, zone, position, nearest, accuracy, interactive, onPick, onSelect, fitKey }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const st = useRef<{ L: Leaf; map: LMap; layer: LayerGroup; overlay: LayerGroup } | null>(null);
-  const latest = useRef({ zone, interactive, onPick }); latest.current = { zone, interactive, onPick };
+  const latest = useRef({ zone, interactive, onPick, onSelect, lines });
+  latest.current = { zone, interactive, onPick, onSelect, lines };
+  const [choices, setChoices] = useState<TapCandidate[] | null>(null); // several lines near the tap: user picks
+  const [toast, setToast] = useState("");
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lockOn = (c: TapCandidate) => {
+    setChoices(null);
+    latest.current.onSelect(c.id);
+    setToast(`Locked onto ${c.name}`);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(""), 2600);
+  };
+  const lockRef = useRef(lockOn); lockRef.current = lockOn;
   const [ready, setReady] = useState(false);
   const [tilesLoading, setTilesLoading] = useState(true);
   const fitted = useRef("");
@@ -62,9 +76,13 @@ export default function MapView({ lines, targetId, zone, position, nearest, accu
       L.control.layers(Object.fromEntries(bases.map((b) => [b.name, b.layer])), undefined, { position: "topright" }).addTo(map);
       const layer = L.layerGroup().addTo(map);
       const overlay = L.layerGroup().addTo(map); // target/position only: locking redraws this, never all lines
-      // Single tap (test mode) moves your dot after a beat; a second tap
-      // within 500 ms near the first is a double-tap and zooms instead —
-      // reliably, including the very first one. In live mode taps only zoom.
+      // One tap handler for everything. A second tap within 500 ms near the
+      // first is a double-tap and zooms instead — reliably, including the
+      // very first one. A single tap waits a beat, then: nearest line within
+      // thumb tolerance locks (chooser if several are almost equally near);
+      // in test mode an empty tap moves your dot. Selection works live and
+      // in test mode. (The old invisible 26 px hit-lines let draw order,
+      // not distance to the thumb, decide in dense areas.)
       let tapTimer: ReturnType<typeof setTimeout> | null = null;
       let lastTap: { t: number; x: number; y: number } | null = null;
       map.on("click", (e) => {
@@ -77,10 +95,17 @@ export default function MapView({ lines, targetId, zone, position, nearest, accu
           return;
         }
         lastTap = { t: now, x: e.containerPoint.x, y: e.containerPoint.y };
-        if (!c.interactive) return;
         if (tapTimer) clearTimeout(tapTimer);
         const at = fromLatLon(c.zone, e.latlng.lat, e.latlng.lng);
-        tapTimer = setTimeout(() => { tapTimer = null; lastTap = null; latest.current.onPick(at); }, 350);
+        const toleranceM = TAP_TOLERANCE_PX * metresPerPixel(e.latlng.lat, map.getZoom());
+        tapTimer = setTimeout(() => {
+          tapTimer = null; lastTap = null;
+          const cur = latest.current;
+          const decision = decideTap(cur.lines, at, toleranceM, cur.interactive);
+          if (decision.kind === "select") lockRef.current(decision.candidate);
+          else if (decision.kind === "choose") setChoices(decision.candidates);
+          else if (decision.kind === "move") cur.onPick(at);
+        }, 350);
       });
       map.on("dblclick", () => { if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; } });
       // Container resizes (Settings opening/closing, rotation) must not move
@@ -123,13 +148,10 @@ export default function MapView({ lines, targetId, zone, position, nearest, accu
     const { L, layer, map } = s;
     layer.clearLayers();
     lines.forEach((ln, lineIndex) => {
-      const id = keyOf(ln), color = ln.color ?? "#ff6a1f";
+      const color = ln.color ?? "#ff6a1f";
       // Proposed work is dashed, so it never reads as a line already in the ground.
       const dashArray = isProposedKind(ln.layer ?? "") ? "8 7" : undefined;
       L.polyline(ln.pts.map(ll), { color, weight: 4, opacity: 0.85, dashArray, interactive: false }).addTo(layer);
-      if (!interactive) { // wide invisible line so a thumb can tap it; tapping locks onto that line
-        L.polyline(ln.pts.map(ll), { weight: 26, opacity: 0, bubblingMouseEvents: false }).on("click", () => onSelect(id)).addTo(layer);
-      }
       if (lines.length > 4) return; // many lines: labels would overlap into a wall; target label is in the overlay
       const tag = document.createElement("span");
       tag.textContent = ln.name; tag.style.background = color; // textContent, so a name can never inject HTML
@@ -175,6 +197,23 @@ export default function MapView({ lines, targetId, zone, position, nearest, accu
       <div ref={el} className="map" />
       {tilesLoading && <span className="maploading" role="status">Loading map…</span>}
       <button className="btn recenter" onClick={fit} aria-label="Show the whole layout">Fit</button>
+      {toast && <span className="maptoast" role="status" aria-live="polite">{toast}</span>}
+      {choices && (
+        <div className="linechooser" role="dialog" aria-label="Choose a line">
+          <div className="linechooser-head">
+            <b>Which line?</b>
+            <span className="count">{choices.length} lines near your tap</span>
+            <button className="btn sm" onClick={() => setChoices(null)}>Cancel</button>
+          </div>
+          {choices.map((c) => (
+            <button key={c.id} className="linechoice" onClick={() => lockOn(c)}>
+              <span className="swatch" style={{ background: c.color }} />
+              <span className="linechoice-name">{c.name}{c.layer && c.layer !== c.name ? <small>{c.layer}</small> : null}</span>
+              <span className="count">{fmtDistance(c.d)} from tap</span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

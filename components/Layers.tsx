@@ -7,8 +7,8 @@ import type { Line } from "@/lib/engine";
 
 // One chip per kind of line (Etisalat, Irrigation, Water ...), plus an All chip.
 // Tap to hide or show a kind on the map and in detection; All brings everything back.
-// The row scrolls sideways with a fade at the edge so a cut-off chip reads as
-// "more this way", not as a clipped layout.
+// Chips wrap so every utility is visible at once — a hidden chip is a forgotten
+// utility (Sami, 2026-12-31). No sideways scroll, phone or desktop.
 export function LayerChips({ lines, hidden, onToggle, onShowAll }: {
   lines: Line[]; hidden: string[]; onToggle: (layer: string) => void; onShowAll: () => void;
 }) {

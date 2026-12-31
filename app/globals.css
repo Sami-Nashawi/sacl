@@ -847,3 +847,124 @@ main.narrow.centered { min-height: calc(100dvh - var(--header-h)); align-content
 }
 .leaflet-bar a.leaflet-disabled { color: var(--faint) !important; }
 .leaflet-container { background: #14201a; }
+
+/* ------------------------------------------------- 10. LOCATE: MAP FIRST (B)
+   Sami's choice 2026-12-31. Phone: slim header, tall map is the screen,
+   guidance card over its bottom edge, utilities/settings in a bottom sheet.
+   Desktop: guidance + utilities panel left, large map right. Chips wrap —
+   every utility visible, no sideways scroll, no overflow-x either size. */
+body:has(main.mapfirst) .appinner { min-height: 52px; padding-top: calc(env(safe-area-inset-top) + 4px); padding-bottom: 4px; }
+body:has(main.mapfirst) .brand { font-size: var(--fs-md); }
+main.mapfirst { padding-top: var(--s2); gap: var(--s3); }
+.locate-stage { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+main.mapfirst .plan { padding: 0; border: 0; background: none; box-shadow: none; gap: var(--s2); }
+main.mapfirst .planbar { padding: 0 var(--s1); }
+main.mapfirst .map { height: calc(100dvh - 52px - 300px); min-height: 300px; border-radius: var(--r-lg); }
+main.mapfirst .mapnote { display: none; }
+main.mapfirst .hero {
+  margin: calc(-1 * var(--s6)) var(--s2) 0; z-index: 600; position: relative;
+  padding: 0 var(--s4) var(--s4); gap: var(--s2);
+  border: 1px solid var(--edge-strong); box-shadow: var(--shadow-lg);
+  padding-bottom: calc(var(--s4) + env(safe-area-inset-bottom));
+}
+main.mapfirst .targetrow { margin: 0 calc(-1 * var(--s4)); padding: var(--s3) var(--s4) var(--s2); justify-content: flex-start; }
+main.mapfirst .modetag { justify-self: center; }
+.guidance-main { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s4); width: 100%; }
+.guidance-text { display: grid; justify-items: start; text-align: left; gap: 2px; min-width: 0; }
+main.mapfirst .dist { font-size: clamp(2.6rem, 13vw, 4rem); }
+main.mapfirst .label { font-size: 1.3rem; }
+main.mapfirst .arrow { width: 104px; }
+main.mapfirst .lane { width: 150px; }
+main.mapfirst .compass { gap: var(--s1); }
+main.mapfirst .compass .note { font-size: var(--fs-xs); max-width: 150px; }
+main.mapfirst .compass .btn { min-height: 48px; }
+.heroactions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); width: 100%; }
+.heroactions .btn { min-height: 52px; padding: 0 var(--s3); }
+.heroactions .btn:only-child { grid-column: 1 / -1; }
+main.mapfirst .nextpart .btn { min-height: 48px; }
+/* Sheet: fixed bottom panel on phone, static panel on desktop. */
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 70;
+  max-height: 72dvh; overflow-y: auto; overscroll-behavior: contain;
+  display: grid; gap: var(--s3); align-content: start;
+  padding: var(--s4) max(var(--s4), env(safe-area-inset-right)) calc(var(--s5) + env(safe-area-inset-bottom)) max(var(--s4), env(safe-area-inset-left));
+  background: var(--card-2); border-top: 1px solid var(--edge-strong);
+  border-radius: var(--r-xl) var(--r-xl) 0 0; box-shadow: var(--shadow-lg);
+  transform: translateY(105%); transition: transform var(--t-med); visibility: hidden;
+}
+.sheet.open { transform: none; visibility: visible; }
+.sheet-backdrop { position: fixed; inset: 0; z-index: 65; border: 0; padding: 0; cursor: pointer;
+  background: rgba(4, 10, 7, .55); }
+.sheet-head { display: flex; align-items: center; gap: var(--s3); }
+.sheet-head .count { margin-right: auto; }
+.sheet-close { min-height: 48px; }
+.sheet .setup { padding: 0; border: 0; background: none; box-shadow: none; }
+.sheet .setup summary { min-height: 48px; }
+/* Chips wrap everywhere in the sheet: all utilities visible at once. */
+.sheet .chips { flex-wrap: wrap; overflow: visible; padding: 0; }
+.sheet .chips-wrap { overflow: visible; }
+.sheet .chips-wrap::after { display: none; }
+.sheet .chip { min-height: 48px; }
+@media (min-width: 900px) {
+  main.mapfirst {
+    grid-template-columns: 380px minmax(0, 1fr);
+    grid-template-areas: "alerts alerts" "stage stage" "details plan2" "nearby plan2";
+    max-width: 1280px;
+  }
+  .locate-stage {
+    grid-area: stage; grid-template-columns: 380px minmax(0, 1fr);
+    grid-template-areas: "hero plan" "sheet plan"; gap: var(--s4); align-items: start;
+  }
+  main.mapfirst .plan { grid-area: plan; position: sticky; top: calc(52px + var(--s3)); }
+  main.mapfirst .map { height: calc(100dvh - 52px - 90px); min-height: 480px; }
+  main.mapfirst .mapnote { display: block; }
+  main.mapfirst .hero { grid-area: hero; margin: 0; }
+  .sheet {
+    grid-area: sheet; position: static; transform: none; visibility: visible;
+    max-height: none; overflow: visible; border: 1px solid var(--edge);
+    border-radius: var(--r-lg); box-shadow: var(--shadow-sm); background: var(--card);
+  }
+  .sheet-close, .sheet-backdrop { display: none; }
+  main.mapfirst .details-card, main.mapfirst .nearby-card { grid-column: 1; }
+}
+@media (max-width: 420px) {
+  main.mapfirst .hero { margin-left: 0; margin-right: 0; }
+  .guidance-main { gap: var(--s3); }
+  main.mapfirst .arrow { width: 88px; }
+  main.mapfirst .lane { width: 128px; }
+}
+
+/* 11. Map line selection: chooser when several lines are near the tap, and
+   a locked-on toast. Both sit over the map, thumb-sized, safe-area aware. */
+.linechooser {
+  position: absolute; left: var(--s3); right: var(--s3);
+  bottom: calc(var(--s3) + env(safe-area-inset-bottom)); z-index: 600;
+  display: grid; gap: var(--s2); max-height: 55%; overflow-y: auto;
+  background: color-mix(in srgb, var(--card) 96%, transparent); backdrop-filter: blur(8px);
+  border: 1px solid var(--edge-strong); border-radius: var(--r-lg);
+  padding: var(--s3); box-shadow: var(--shadow-md);
+}
+.linechooser-head { display: flex; align-items: center; gap: var(--s3); }
+.linechooser-head .count { margin-right: auto; }
+.linechooser-head .btn { min-height: 48px; }
+.linechoice {
+  display: flex; align-items: center; gap: var(--s3); width: 100%;
+  min-height: 52px; padding: var(--s2) var(--s3); text-align: left;
+  background: var(--card); color: var(--ink); font: inherit; font-weight: 700;
+  border: 1px solid var(--edge); border-radius: var(--r-md); cursor: pointer;
+}
+.linechoice:active { border-color: var(--amber, #ffb020); }
+.linechoice-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.linechoice-name small { display: block; color: var(--muted); font-weight: 650; }
+.maptoast {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--s3) + env(safe-area-inset-bottom)); z-index: 600;
+  max-width: calc(100% - 2 * var(--s3)); text-align: center;
+  background: color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter: blur(6px);
+  border: 1px solid var(--edge-strong); border-radius: 999px;
+  padding: var(--s2) var(--s4); font-weight: 750; box-shadow: var(--shadow-md);
+  pointer-events: none;
+}
+@media (min-width: 900px) {
+  .linechooser { left: auto; width: min(420px, calc(100% - 2 * var(--s3))); }
+}

@@ -69,6 +69,17 @@ A sheet layout often links other drawings (external references) instead of conta
 
 **Rule (Sami, 2026-12-26): every version/package update must add an entry here, newest first, saying what was added, fixed or updated in that version. No version ships without its changelog entry.**
 
+### 2026-12-31 — Map line selection fix (`sacl-map-select-fix.zip`)
+- Fixed selecting a line on the map: the invisible 26 px hit-lines over every line are gone (they let draw order, not distance to your thumb, win in dense areas, and doubled the map layers). One tap handler now measures the real distance from the tap to every visible line (bounds-prefiltered, 24 px thumb tolerance scaled by zoom) and the nearest line locks.
+- When several lines are almost equally near the tap, a "Which line?" chooser over the map lists them (colour, name, kind, distance from tap); you pick, Cancel keeps the current target — nothing forced.
+- Selection now works in test mode too: tap near a line to lock it, tap empty map to move your dot; double-tap still zooms and never selects/moves. "Locked onto X" toast confirms; guidance card shows Locked as before. Includes map-first locate + compass fix below.
+
+### 2026-12-31 — Map-first locate screen (`sacl-map-first-locate.zip`)
+- Locate (layout details) redesigned map-first, Sami's choice B: on phone the map is the screen with the guidance card (FIND/FOLLOW, kind, big distance, instruction, compass/lane, Auto/Locked, Only-kind/Show-all) over its bottom edge — no scrolling to see the distance or the map, slim header, 52 px thumb buttons, safe-area padding.
+- Utilities and Settings moved into a bottom sheet opened from the guidance card; every utility chip wraps and is visible at once (no sideways scroll, no overflow-x) on phone and desktop, 48 px chips. Nothing is auto-ticked or forced.
+- Desktop: guidance + utilities panel on the left, large sticky map on the right.
+- All behaviour preserved: chips/All/Only-kind, lock/auto, next-part, honest waiting/blocked states, test-mode tap, Fit/zoom/satellite, compass enable/captions, lane view, details and nearby lines below. Includes the compass fix below.
+
 ### 2026-12-31 — Compass fix (`sacl-compass-fix.zip`)
 - Compass arrow no longer swings left/right while standing still: heading is now time-smoothed (not per-event), single magnetic spikes are rejected, and a small deadband keeps a still phone still. Simulation at 60 Hz with ±15° jitter + spikes: arrow swing 26.6° → 9.7°, worst error 17.8° → 5.2°.
 - Compass no longer freezes or never starts: both orientation event types are listened to (absolute samples only), "on" shows only after a real sample, and if samples stop for 3 s the heading clears with a figure-8 calibration hint instead of freezing.
