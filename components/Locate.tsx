@@ -7,7 +7,7 @@ import { guide, nearestDistance, type Line, type Pt } from "@/lib/engine";
 import { useGps } from "@/lib/gps";
 import { useCompass } from "@/lib/compass";
 import { useWakeLock } from "@/lib/wakelock";
-import { chooseFacing } from "@/lib/facing";
+import { FacingChooser, useBlendedFacing } from "@/lib/facing";
 import { shortestDiff } from "@/lib/angle";
 import Controls from "@/components/Controls";
 import MapView from "@/components/MapView";
@@ -50,7 +50,12 @@ export default function Locate({ title, lines, zone, offline, testStart }: Props
 
   // The compass is only for Find mode. Follow mode never uses it.
   const compass = useCompass(live);
-  const { facing, source } = hasFix ? chooseFacing(gps, compass.heading) : { facing: undefined, source: "none" as const };
+  // Hysteresis + blending: GPS "moving" flickers, and switching between
+  // walking direction and compass must glide, not snap the arrow sideways.
+  const chooser = useRef(new FacingChooser());
+  const chosen = hasFix ? chooser.current.choose(gps, compass.heading, performance.now()) : { facing: undefined, source: "none" as const };
+  const facing = useBlendedFacing(chosen.facing);
+  const source = chosen.source;
 
   // Which line? The nearest visible one. It only changes when another line is clearly closer, or when you lock one.
   const visible = useMemo(() => lines.filter((l) => !hidden.includes(l.layer ?? "")), [lines, hidden]);
@@ -146,7 +151,7 @@ export default function Locate({ title, lines, zone, offline, testStart }: Props
               <p className="modetag">{follow ? "FOLLOW" : "FIND"}</p>
               {follow
                 ? <LaneView side={g.side} distance={g.distance} accuracy={accuracy} color={line.color} />
-                : <CompassArrow bearing={g.bearing} facing={facing} source={source} status={compass.status} onEnable={compass.request} />}
+                : <CompassArrow bearing={g.bearing} facing={facing} source={source} status={compass.status} unreliable={compass.unreliable} onEnable={compass.request} />}
               <Headline g={g} waiting={waiting} accuracy={accuracy} follow={follow} />
             </>)}
             {next && !waiting && (

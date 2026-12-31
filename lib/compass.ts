@@ -1,23 +1,30 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { shortestDiff, wrap360 } from "./angle";
+import { HeadingFilter, compassUnreliable, headingFromEvent, isStale } from "./compass-heading";
 
-export type CompassStatus = "off" | "needs-permission" | "on" | "denied" | "unsupported";
+// "waiting": listening but no valid sample yet. "stale": samples stopped —
+// heading is cleared rather than frozen. "on" only after a real sample.
+export type CompassStatus = "off" | "needs-permission" | "waiting" | "on" | "stale" | "denied" | "unsupported";
 
-// iOS Safari adds requestPermission() and a webkitCompassHeading field to these types.
+// iOS Safari adds requestPermission() and webkitCompass* fields to these types.
 type IOSOrientation = typeof DeviceOrientationEvent & { requestPermission?: () => Promise<"granted" | "denied"> };
-type OrientationEvt = DeviceOrientationEvent & { webkitCompassHeading?: number };
+type OrientationEvt = DeviceOrientationEvent & { webkitCompassHeading?: number; webkitCompassAccuracy?: number };
 
-const SMOOTHING = 0.25; // 0..1, lower = steadier but slower to react
-const MIN_STEP = 1; // ignore changes smaller than this many degrees, to avoid constant re-rendering
+const screenAngle = () =>
+  (typeof screen !== "undefined" && screen.orientation?.angle) ||
+  (typeof window !== "undefined" && typeof (window as { orientation?: number }).orientation === "number"
+    ? (window as { orientation?: number }).orientation!
+    : 0);
 
-// Phone compass heading (degrees clockwise from north), smoothed. Only runs while enabled.
+// Phone compass heading (degrees clockwise from north), tilt-compensated and
+// time-smoothed (lib/compass-heading.ts). Only runs while enabled.
 // On iPhone the user must tap a button once to allow motion access, so call request() from a click.
 export function useCompass(enabled: boolean) {
   const [heading, setHeading] = useState<number | undefined>(undefined);
   const [status, setStatus] = useState<CompassStatus>("off");
+  const [unreliable, setUnreliable] = useState(false);
   const [listening, setListening] = useState(false);
-  const last = useRef<number | undefined>(undefined);
+  const filter = useRef(new HeadingFilter());
 
   const request = useCallback(async () => {
     const api = DeviceOrientationEvent as IOSOrientation;
@@ -29,7 +36,11 @@ export function useCompass(enabled: boolean) {
   }, []);
 
   useEffect(() => {
-    if (!enabled) { setStatus("off"); setListening(false); setHeading(undefined); last.current = undefined; return; }
+    if (!enabled) {
+      setStatus("off"); setListening(false); setHeading(undefined); setUnreliable(false);
+      filter.current.reset();
+      return;
+    }
     if (typeof DeviceOrientationEvent === "undefined") { setStatus("unsupported"); return; }
     const needsTap = typeof (DeviceOrientationEvent as IOSOrientation).requestPermission === "function";
     if (needsTap) setStatus("needs-permission"); else setListening(true);
@@ -37,24 +48,42 @@ export function useCompass(enabled: boolean) {
 
   useEffect(() => {
     if (!enabled || !listening) return;
-    // Android Chrome has an "absolute" event (relative to north); iPhone gives webkitCompassHeading.
-    const type = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
+    setStatus((s) => (s === "on" ? s : "waiting"));
+    let lastSampleKey = "";
     const onOrient = (e: Event) => {
       const ev = e as OrientationEvt;
-      let raw: number | undefined;
-      if (typeof ev.webkitCompassHeading === "number") raw = ev.webkitCompassHeading;
-      else if (ev.alpha !== null && (ev.absolute || type === "deviceorientationabsolute")) raw = wrap360(360 - ev.alpha);
-      if (raw === undefined) return;
-      const prev = last.current;
-      const next = prev === undefined ? raw : wrap360(prev + SMOOTHING * shortestDiff(raw, prev));
-      if (prev !== undefined && Math.abs(shortestDiff(next, prev)) < MIN_STEP) return;
-      last.current = next;
-      setHeading(next);
+      const raw = headingFromEvent(
+        { type: e.type, alpha: ev.alpha, beta: ev.beta, gamma: ev.gamma, absolute: ev.absolute,
+          webkitCompassHeading: ev.webkitCompassHeading, webkitCompassAccuracy: ev.webkitCompassAccuracy },
+        screenAngle(),
+      );
+      if (raw === null) return; // relative-only or invalid: not north, ignore
+      // Both event types can fire for the same physical sample; dedupe.
+      const key = `${Math.round(raw * 10)}:${Math.round(ev.timeStamp / 8)}`;
+      if (key === lastSampleKey) return;
+      lastSampleKey = key;
+      setUnreliable(compassUnreliable(ev.webkitCompassAccuracy));
+      setHeading(filter.current.push(raw, performance.now()));
+      setStatus("on");
     };
-    window.addEventListener(type, onOrient);
-    setStatus("on");
-    return () => window.removeEventListener(type, onOrient);
+    // Listen to BOTH: some Android browsers expose deviceorientationabsolute
+    // but never fire it, while deviceorientation with absolute=true works
+    // (and vice versa). headingFromEvent rejects non-absolute samples.
+    window.addEventListener("deviceorientationabsolute", onOrient);
+    window.addEventListener("deviceorientation", onOrient);
+    // Stale watchdog: a frozen heading is worse than none.
+    const watchdog = setInterval(() => {
+      if (isStale(performance.now(), filter.current.lastValidMs)) {
+        setHeading(undefined);
+        setStatus((s) => (s === "on" ? "stale" : s));
+      }
+    }, 500);
+    return () => {
+      window.removeEventListener("deviceorientationabsolute", onOrient);
+      window.removeEventListener("deviceorientation", onOrient);
+      clearInterval(watchdog);
+    };
   }, [enabled, listening]);
 
-  return { heading, status, request };
+  return { heading, status, unreliable, request };
 }

@@ -1,5 +1,7 @@
 "use client";
+import { useEffect, useRef, useState } from "react";
 import { wrap360 } from "@/lib/angle";
+import { cumulativeRotation } from "@/lib/compass-heading";
 import type { CompassStatus } from "@/lib/compass";
 import type { FacingSource } from "@/lib/facing";
 
@@ -8,14 +10,24 @@ type Props = {
   facing?: number; // direction you face, if known
   source: FacingSource;
   status: CompassStatus;
+  unreliable?: boolean; // sensor reports poor accuracy: ask for calibration
   onEnable: () => void; // asks for motion access (needed on iPhone)
 };
 
 // An arrow that points at the cable relative to the way you face: straight up means "straight ahead".
 // With no facing direction it falls back to a map view where up is north.
 // The arrow takes its colour from the --state variable set by the hero card around it.
-export default function CompassArrow({ bearing, facing, source, status, onEnable }: Props) {
+export default function CompassArrow({ bearing, facing, source, status, unreliable, onEnable }: Props) {
   const rotation = facing === undefined ? bearing : wrap360(bearing - facing);
+  // Cumulative shortest-path rotation: 359 -> 1 turns +2 degrees, never the
+  // long way round through 180.
+  const [shown, setShown] = useState(rotation);
+  const shownRef = useRef(rotation);
+  useEffect(() => {
+    const next = cumulativeRotation(shownRef.current, rotation);
+    shownRef.current = next;
+    setShown(next);
+  }, [rotation]);
   const caption =
     facing === undefined ? "North is up. Walk a few metres or enable the compass to point relative to you."
     : source === "compass" ? "Up is the way the phone is facing. Hold it flat."
@@ -27,7 +39,7 @@ export default function CompassArrow({ bearing, facing, source, status, onEnable
         <circle r="46" fill="var(--bg)" stroke="var(--edge)" strokeWidth="2" />
         {/* Slim arrow, centred on the ring: one clear tip, narrow shaft, small tail.
             The old wide kite's wings competed with the tip and read as pointing sideways. */}
-        <g style={{ transform: `rotate(${rotation}deg)`, transition: "transform .2s" }}>
+        <g style={{ transform: `rotate(${shown}deg)`, transition: "transform .3s linear" }}>
           <path d="M0 -38 L9 -14 L3.5 -14 L3.5 26 L-3.5 26 L-3.5 -14 L-9 -14 Z" fill="var(--state)" stroke="var(--card)" strokeWidth="1.5" strokeLinejoin="round" />
         </g>
         <circle r="4.5" fill="var(--card)" stroke="var(--state)" strokeWidth="2.5" />
@@ -37,7 +49,10 @@ export default function CompassArrow({ bearing, facing, source, status, onEnable
       {status === "needs-permission" && <button className="btn primary" onClick={onEnable}>Enable compass</button>}
       {status === "denied" && <p className="note">Compass blocked. Allow motion access for this site in your browser settings.</p>}
       {status === "unsupported" && <p className="note">This device has no compass. The arrow uses your walking direction.</p>}
-      {status === "on" && <p className="note">Compass can be wrong near steel, vehicles and bridges.</p>}
+      {status === "waiting" && <p className="note">Waiting for the compass… hold the phone flat, away from steel.</p>}
+      {status === "stale" && <p className="note">Compass stopped answering. Move the phone in a figure-8 to wake it, away from steel and vehicles.</p>}
+      {status === "on" && unreliable && <p className="note">Compass accuracy is poor. Calibrate: wave the phone in a figure-8, away from steel, vehicles and bridges.</p>}
+      {status === "on" && !unreliable && source === "compass" && <p className="note">Compass can be wrong near steel, vehicles and bridges.</p>}
     </div>
   );
 }

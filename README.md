@@ -69,6 +69,12 @@ A sheet layout often links other drawings (external references) instead of conta
 
 **Rule (Sami, 2026-12-26): every version/package update must add an entry here, newest first, saying what was added, fixed or updated in that version. No version ships without its changelog entry.**
 
+### 2026-12-31 — Compass fix (`sacl-compass-fix.zip`)
+- Compass arrow no longer swings left/right while standing still: heading is now time-smoothed (not per-event), single magnetic spikes are rejected, and a small deadband keeps a still phone still. Simulation at 60 Hz with ±15° jitter + spikes: arrow swing 26.6° → 9.7°, worst error 17.8° → 5.2°.
+- Compass no longer freezes or never starts: both orientation event types are listened to (absolute samples only), "on" shows only after a real sample, and if samples stop for 3 s the heading clears with a figure-8 calibration hint instead of freezing.
+- Tilt-compensated heading with screen-orientation correction; iOS poor accuracy shows a calibration warning.
+- Walking/compass facing switch has hysteresis + blending, so the arrow glides instead of snapping; arrow rotation takes the shortest path across north (359° → 1°).
+
 ### 2026-12-27 — Phone chips overflow fix (`sacl-phone-chips-overflow-fix.zip`)
 - Layout details (locate) page on phone: the utilities chip row (All, Gas, Etisalat, …) no longer pushes the page sideways. The chip row scrolls inside its card; the page itself does not overflow-x. Root cause was grid columns sizing to the chips' full width instead of the phone width.
 
