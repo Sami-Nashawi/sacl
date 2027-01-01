@@ -124,6 +124,7 @@ describe("locate screen", () => {
   it("hides a kind of line from the map and from detection", () => {
     const { container } = screen();
     standAt(0, 0);
+    click([...container.querySelectorAll(".heroactions button")].find((b) => b.textContent?.includes("Utilities")) ?? null);
     const chip = (name: string) => [...container.querySelectorAll(".chips .chip")].find((b) => b.textContent?.startsWith(name)) ?? null;
     click(chip("Etisalat"));
     expect(container.querySelector("[data-testid=map]")?.getAttribute("data-lines")).toBe("Irrigation 1,Water 1");
@@ -134,20 +135,30 @@ describe("locate screen", () => {
     expect(target(container)).toBe("Etisalat 1");        // shown again
   });
 
-  it("map-first: utilities live in a sheet opened from the guidance card", () => {
+  it("utilities is a real dialog both sizes: closed by default, opens, Escape/backdrop/Close dismiss", () => {
     const { container } = screen();
     standAt(0, 0);
+    expect(container.querySelector(".sheet")).toBeNull(); // closed by default, no inline panel
+    const toggle = [...container.querySelectorAll(".heroactions button")].find((b) => b.textContent?.includes("Utilities"))!;
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(toggle.getAttribute("aria-haspopup")).toBe("dialog");
+    click(toggle);
     const sheet = container.querySelector(".sheet")!;
-    expect(sheet.className).not.toContain("open");
-    // Guidance card comes after the map in the stage (map first), chips inside the sheet.
-    expect(container.querySelector(".locate-stage .plan")).not.toBeNull();
+    expect(sheet.getAttribute("role")).toBe("dialog");
+    expect(sheet.getAttribute("aria-modal")).toBe("true");
     expect(sheet.querySelectorAll(".chips .chip").length).toBeGreaterThan(1);
-    const open = [...container.querySelectorAll(".heroactions button")].find((b) => b.textContent?.includes("Utilities")) ?? null;
-    click(open);
-    expect(container.querySelector(".sheet")!.className).toContain("open");
-    expect(open!.getAttribute("aria-expanded")).toBe("true");
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(document.activeElement).toBe(container.querySelector(".sheet-close"));
+    act(() => { fireEvent.keyDown(window, { key: "Escape" }); });
+    expect(container.querySelector(".sheet")).toBeNull();
+    expect(document.activeElement).toBe(toggle); // focus returns
+    click(toggle);
+    click(container.querySelector(".sheet-backdrop"));
+    expect(container.querySelector(".sheet")).toBeNull();
+    click(toggle);
     click(container.querySelector(".sheet-close"));
-    expect(container.querySelector(".sheet")!.className).not.toContain("open");
+    expect(container.querySelector(".sheet")).toBeNull();
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
   });
 
   it("warns when a second line is very close", () => {
@@ -160,6 +171,7 @@ describe("locate screen", () => {
 
   it("test mode shows 'Test mode' and no GPS wait", () => {
     const { container } = screen();
+    click([...container.querySelectorAll(".heroactions button")].find((b) => b.textContent?.includes("Utilities")) ?? null);
     const select = [...container.querySelectorAll("select")].find((s) => s.textContent?.includes("Test mode"))!;
     act(() => { fireEvent.change(select, { target: { value: "test" } }); });
     expect(container.textContent).toContain("Test mode");

@@ -54,6 +54,7 @@ describe("kind chips", () => {
   it("shows an All chip and the kind chip even for a single-kind layout", () => {
     const lines = [line("a", "Etisalat 1", "Etisalat", [[360000, 2803000], [360100, 2803000]])];
     const { container } = render(<Locate title="T" lines={lines} zone={40} offline={false} />);
+    act(() => { fireEvent.click([...container.querySelectorAll(".heroactions button")].find((b) => b.textContent?.includes("Utilities"))!); });
     const chips = [...container.querySelectorAll(".chips .chip")].map((c) => c.textContent?.trim());
     expect(chips).toEqual(["All 1", "Etisalat 1"]);
     // Hiding the only kind, then All brings it back.

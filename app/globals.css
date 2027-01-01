@@ -879,12 +879,14 @@ main.mapfirst .compass { gap: var(--s1); }
 main.mapfirst .compass .note { font-size: var(--fs-xs); max-width: 150px; }
 main.mapfirst .compass .btn { min-height: 48px; }
 .heroactions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); width: 100%; }
-.heroactions .btn { min-height: 52px; padding: 0 var(--s3); }
+.heroactions .btn { min-height: 52px; padding: 0 var(--s3); white-space: nowrap; }
+.utiltoggle { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); white-space: nowrap; overflow: hidden; }
+.utiltoggle span:first-child { overflow: hidden; text-overflow: ellipsis; }
 .heroactions .btn:only-child { grid-column: 1 / -1; }
 main.mapfirst .nextpart .btn { min-height: 48px; }
 /* Sheet: fixed bottom panel on phone, static panel on desktop. */
 .sheet {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 70;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 900;
   max-height: 72dvh; overflow-y: auto; overscroll-behavior: contain;
   display: grid; gap: var(--s3); align-content: start;
   padding: var(--s4) max(var(--s4), env(safe-area-inset-right)) calc(var(--s5) + env(safe-area-inset-bottom)) max(var(--s4), env(safe-area-inset-left));
@@ -893,7 +895,7 @@ main.mapfirst .nextpart .btn { min-height: 48px; }
   transform: translateY(105%); transition: transform var(--t-med); visibility: hidden;
 }
 .sheet.open { transform: none; visibility: visible; }
-.sheet-backdrop { position: fixed; inset: 0; z-index: 65; border: 0; padding: 0; cursor: pointer;
+.sheet-backdrop { position: fixed; inset: 0; z-index: 850; border: 0; padding: 0; cursor: pointer;
   background: rgba(4, 10, 7, .55); }
 .sheet-head { display: flex; align-items: center; gap: var(--s3); }
 .sheet-head .count { margin-right: auto; }
@@ -913,18 +915,19 @@ main.mapfirst .nextpart .btn { min-height: 48px; }
   }
   .locate-stage {
     grid-area: stage; grid-template-columns: 380px minmax(0, 1fr);
-    grid-template-areas: "hero plan" "sheet plan"; gap: var(--s4); align-items: start;
+    grid-template-areas: "hero plan"; gap: var(--s4); align-items: start;
   }
   main.mapfirst .plan { grid-area: plan; position: sticky; top: calc(52px + var(--s3)); }
-  main.mapfirst .map { height: calc(100dvh - 52px - 90px); min-height: 480px; }
+  main.mapfirst .map { height: calc(100dvh - 52px - 132px); min-height: 420px; }
   main.mapfirst .mapnote { display: block; }
   main.mapfirst .hero { grid-area: hero; margin: 0; }
+  /* Desktop: real overlay dialog panel on the right, above map+guidance. */
   .sheet {
-    grid-area: sheet; position: static; transform: none; visibility: visible;
-    max-height: none; overflow: visible; border: 1px solid var(--edge);
-    border-radius: var(--r-lg); box-shadow: var(--shadow-sm); background: var(--card);
+    left: auto; right: var(--s4); bottom: var(--s4); top: calc(52px + var(--s4));
+    width: min(430px, calc(100vw - 2 * var(--s4))); max-height: none;
+    border: 1px solid var(--edge-strong); border-radius: var(--r-xl);
+    background: var(--card-2); padding: var(--s5);
   }
-  .sheet-close, .sheet-backdrop { display: none; }
   main.mapfirst .details-card, main.mapfirst .nearby-card { grid-column: 1; }
 }
 @media (max-width: 420px) {

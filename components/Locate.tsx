@@ -40,6 +40,16 @@ export default function Locate({ title, lines, zone, offline, testStart }: Props
   const [pinned, setPinned] = useState<string | null>(null);
   const [targetId, setTargetId] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const sheetToggle = useRef<HTMLButtonElement>(null);
+  const sheetClose = useRef<HTMLButtonElement>(null);
+  const closeSheet = () => { setSheetOpen(false); sheetToggle.current?.focus(); };
+  useEffect(() => { if (sheetOpen) sheetClose.current?.focus(); }, [sheetOpen]);
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeSheet(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sheetOpen]);
   usePageTitle(title);
 
   // Where "you" are: the live GPS fix if we have one, otherwise the simulated dot.
@@ -168,7 +178,7 @@ export default function Locate({ title, lines, zone, offline, testStart }: Props
               )}
               {follow && !waiting && <p className="herofoot">Walking {forward ? "start to end" : "end to start"}. Flips by itself if you turn around.</p>}
               <div className="heroactions">
-                <button className="btn" aria-expanded={sheetOpen} onClick={() => setSheetOpen((o) => !o)}>{utilitiesLabel} {sheetOpen ? "⌄" : "⌃"}</button>
+                <button ref={sheetToggle} className="btn utiltoggle" aria-haspopup="dialog" aria-expanded={sheetOpen} aria-controls="utilities-dialog" onClick={() => sheetOpen ? closeSheet() : setSheetOpen(true)}><span>{utilitiesLabel}</span><span aria-hidden="true">{sheetOpen ? "⌄" : "⌃"}</span></button>
                 {pinned
                   ? <button className="btn" onClick={() => setPinned(null)}>Locked. Tap for auto</button>
                   : allKinds.length > 1 && (hidden.length === 0
@@ -181,27 +191,29 @@ export default function Locate({ title, lines, zone, offline, testStart }: Props
               <p className="label">All kinds of lines are hidden</p>
               <p className="sub">Turn one back on to start guidance.</p>
               <div className="heroactions">
-                <button className="btn primary" aria-expanded={sheetOpen} onClick={() => setSheetOpen((o) => !o)}>{utilitiesLabel} ⌃</button>
+                <button ref={sheetToggle} className="btn primary utiltoggle" aria-haspopup="dialog" aria-expanded={sheetOpen} aria-controls="utilities-dialog" onClick={() => sheetOpen ? closeSheet() : setSheetOpen(true)}><span>{utilitiesLabel}</span><span aria-hidden="true">{sheetOpen ? "⌄" : "⌃"}</span></button>
                 <button className="btn" onClick={() => setHidden([])}>Show all kinds</button>
               </div>
             </section>
           )}
 
-          {/* Utilities + settings sheet: every chip wrapped and visible, no
-              sideways scroll, on phone and desktop. On desktop it is a static
-              panel under the guidance; on phone it slides over the bottom. */}
-          <section className={`sheet${sheetOpen ? " open" : ""}`} aria-label="Utilities and settings">
-            <div className="sheet-head">
-              <span className="eyebrow">Utilities</span>
-              <span className="count">{fmtCount(allKinds.length - hidden.length)} of {fmtCount(allKinds.length)} shown</span>
-              <button className="btn sm sheet-close" onClick={() => setSheetOpen(false)}>Close</button>
-            </div>
-            {allKinds.length > 0 && (
-              <LayerChips lines={lines} hidden={hidden} onToggle={toggleLayer} onShowAll={() => setHidden([])} />
-            )}
-            <Controls forward={forward} onForward={setForward} live={live} onLive={setLive} simAccuracy={simAccuracy} onSimAccuracy={setSimAccuracy} />
-          </section>
-          {sheetOpen && <button className="sheet-backdrop" aria-label="Close utilities" onClick={() => setSheetOpen(false)} />}
+          {/* Utilities dialog: bottom sheet on phone, overlay panel on
+              desktop. Closed by default at both sizes; backdrop tap,
+              Escape or Close dismiss it. Chips wrap, all visible. */}
+          {sheetOpen && <>
+            <button className="sheet-backdrop" aria-label="Close utilities" onClick={closeSheet} />
+            <section id="utilities-dialog" className="sheet open" role="dialog" aria-modal="true" aria-label="Utilities and settings">
+              <div className="sheet-head">
+                <span className="eyebrow">Utilities</span>
+                <span className="count">{fmtCount(allKinds.length - hidden.length)} of {fmtCount(allKinds.length)} shown</span>
+                <button ref={sheetClose} className="btn sm sheet-close" onClick={closeSheet}>Close</button>
+              </div>
+              {allKinds.length > 0 && (
+                <LayerChips lines={lines} hidden={hidden} onToggle={toggleLayer} onShowAll={() => setHidden([])} />
+              )}
+              <Controls forward={forward} onForward={setForward} live={live} onLive={setLive} simAccuracy={simAccuracy} onSimAccuracy={setSimAccuracy} />
+            </section>
+          </>}
         </div>
 
         {target && !waiting && <Details distance={g.distance} g={g} zone={zone} start={line.pts[0]} here={position} accuracy={accuracy} weakFix={hasFix && accuracy > 5} />}

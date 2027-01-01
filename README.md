@@ -69,6 +69,12 @@ A sheet layout often links other drawings (external references) instead of conta
 
 **Rule (Sami, 2026-12-26): every version/package update must add an entry here, newest first, saying what was added, fixed or updated in that version. No version ships without its changelog entry.**
 
+### 2027-01-02 — Utilities dialog fix (`sacl-utilities-dialog-fix.zip`)
+- Utilities is now a real dialog at both sizes (live check found desktop had a permanent inline panel that could not close, and the phone sheet could sit under the guidance card): bottom sheet on phone, overlay panel on the right on desktop, closed by default, backdrop tap / Escape / Close dismiss it, focus moves to Close on open and returns to the Utilities button.
+- Dialog and backdrop sit above the guidance card, header and map controls; chips still wrap with every utility visible, sheet scrolls internally, safe-area padding, no overflow-x.
+- Utilities button chevron no longer wraps to a second line (buttons stay equal height); desktop dead gap under guidance removed and map height corrected so the Fit button is not clipped at the viewport bottom.
+- All behaviour preserved, nothing auto-ticked or forced. Includes map line selection, map-first locate and compass fixes below.
+
 ### 2026-12-31 — Map line selection fix (`sacl-map-select-fix.zip`)
 - Fixed selecting a line on the map: the invisible 26 px hit-lines over every line are gone (they let draw order, not distance to your thumb, win in dense areas, and doubled the map layers). One tap handler now measures the real distance from the tap to every visible line (bounds-prefiltered, 24 px thumb tolerance scaled by zoom) and the nearest line locks.
 - When several lines are almost equally near the tap, a "Which line?" chooser over the map lists them (colour, name, kind, distance from tap); you pick, Cancel keeps the current target — nothing forced.
