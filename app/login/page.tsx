@@ -2,12 +2,14 @@
 import { useEffect, useState } from "react";
 import { usePageTitle } from "@/lib/use-page-title";
 import Logo from "@/components/Logo";
+import { LoginSkeleton } from "@/components/ui";
 
 // Sign-in. The form is there instantly. In the background we check whether this is a brand-new install
 // (no accounts yet); if so the same screen turns into "create the first administrator".
 export default function Login() {
   usePageTitle("Sign in");
   const [setup, setSetup] = useState(false);
+  const [checking, setChecking] = useState(true); // setup-vs-sign-in unknown: card skeleton, not a guessed form
   const [name, setName] = useState("");
   const [fileNumber, setFileNumber] = useState("");
   const [password, setPassword] = useState("");
@@ -17,7 +19,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    fetch("/api/auth/me").then((r) => r.json()).then((j: { needsSetup?: boolean }) => setSetup(!!j.needsSetup)).catch(() => {});
+    fetch("/api/auth/me").then((r) => r.json()).then((j: { needsSetup?: boolean }) => setSetup(!!j.needsSetup)).catch(() => {}).finally(() => setChecking(false));
   }, []);
 
   const submit = async (e: React.FormEvent) => {
@@ -34,6 +36,7 @@ export default function Login() {
     setError(res ? j.error ?? "Could not sign in" : "No connection. Try again."); setBusy(false);
   };
 
+  if (checking) return <LoginSkeleton />;
   return (
     <main className="auth">
       <form className="authcard fade" onSubmit={submit}>

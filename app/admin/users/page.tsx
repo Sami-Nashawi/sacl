@@ -6,7 +6,7 @@ import AppHeader from "@/components/AppHeader";
 import AdminTabs from "@/components/AdminTabs";
 import { apiFetch } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
-import { EmptyState, ErrorState, ListSkeleton, SlowNote, TopProgress } from "@/components/ui";
+import { AdminUsersSkeleton, EmptyState, ErrorState, SlowNote, TopProgress } from "@/components/ui";
 import { ConfirmDialog, Dialog } from "@/components/Dialog";
 import { generateTempPassword } from "@/lib/temp-password";
 import { fmtCount } from "@/lib/format";
@@ -115,6 +115,7 @@ export default function Users() {
   };
   const personReady = name.trim().length > 0 && fileNumber.trim().length > 0;
 
+  if (!res.data && !res.error) return <><AdminUsersSkeleton /><SlowNote show={res.slow} /></>;
   return (
     <>
       <AppHeader title="Manage" back />
@@ -173,7 +174,6 @@ export default function Users() {
             <h2 className="h2">People</h2>
             {res.data && <span className="count">{fmtCount(users.length)} {users.length === 1 ? "person" : "people"} · {fmtCount(users.filter((u) => u.role === "ADMIN").length)} {users.filter((u) => u.role === "ADMIN").length === 1 ? "admin" : "admins"} · {fmtCount(users.filter((u) => u.role === "ENGINEER").length)} {users.filter((u) => u.role === "ENGINEER").length === 1 ? "engineer" : "engineers"}</span>}
           </div>
-          {!res.data && !res.error && <><ListSkeleton rows={2} /><SlowNote show={res.slow} /></>}
           {!res.data && res.error && <ErrorState message={res.error} onRetry={reload} />}
           {res.data && users.length === 0 && <EmptyState title="No users" text="Add the first person above." />}
           {users.map((u) => (

@@ -10,7 +10,7 @@ import { ConfirmDialog, Dialog } from "@/components/Dialog";
 import { apiFetch } from "@/lib/api";
 import { cachedList, fetchList, forgetLayout } from "@/lib/cables-client";
 import { useResource } from "@/lib/use-resource";
-import { EmptyState, ErrorState, ListSkeleton, SlowNote, TopProgress } from "@/components/ui";
+import { AdminLayoutsSkeleton, EmptyState, ErrorState, SlowNote, TopProgress } from "@/components/ui";
 import { displayLayerName, displayLineName, groupLayouts, layerColors, type CableSummary } from "@/lib/cable-types";
 import { ADMIN_LINES_PAGE, pageAdminLines } from "@/lib/admin-lines";
 import { isProposedKind } from "@/lib/utility";
@@ -132,6 +132,7 @@ export default function Admin() {
     timers.current[k] = setTimeout(async () => { if (await send("/api/layouts", "PATCH", { project, layer, color })) forgetLayout(project); }, 600);
   };
 
+  if (!res.data && !res.error) return <><AdminLayoutsSkeleton /><SlowNote show={res.slow} /></>;
   return (
     <>
       <AppHeader title="Manage" back />
@@ -150,7 +151,6 @@ export default function Admin() {
             <h2 className="h2">Saved layouts</h2>
             {res.data && <span className="count">{fmtCount(layouts.length)} {layouts.length === 1 ? "layout" : "layouts"} · {fmtCount(cables.length)} {cables.length === 1 ? "line" : "lines"}</span>}
           </div>
-          {!res.data && !res.error && <><ListSkeleton rows={2} /><SlowNote show={res.slow} /></>}
           {!res.data && res.error && <ErrorState message={res.error} onRetry={reload} />}
           {res.data && layouts.length === 0 && <EmptyState title="No layouts yet" text="Choose a drawing above to add your first layout." />}
           {layouts.map((l) => {

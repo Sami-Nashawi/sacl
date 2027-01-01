@@ -69,6 +69,11 @@ A sheet layout often links other drawings (external references) instead of conta
 
 **Rule (Sami, 2026-12-26): every version/package update must add an entry here, newest first, saying what was added, fixed or updated in that version. No version ships without its changelog entry.**
 
+### 2027-01-02 — Per-page skeleton loaders (`sacl-skeleton-loaders.zip`)
+- Every page now opens with a skeleton that matches that page (not one fixed style): dashboard (stats strip, search toolbar, layout cards), map-first locate (tall map block, guidance card over its bottom on phone, panel + map on desktop), manage layouts (tabs, uploader dropzone, saved-layout rows), users (tabs, add-user form, people cards), account (profile + password form) and sign-in (centred card). Same grids/breakpoints as the real pages, shimmer that respects reduced-motion, no fixed text pretending data has loaded.
+- Skeletons appear immediately on navigation (route `loading.tsx` per page) and stay while the backend fetch runs on first load; the "server may be waking up" note still appears if it is slow. With a copy cached on the device, real content shows at once with only the top progress bar — no skeleton flashed over real data.
+- Includes utilities dialog, map line selection, map-first locate and compass fixes below.
+
 ### 2027-01-02 — Utilities dialog fix (`sacl-utilities-dialog-fix.zip`)
 - Utilities is now a real dialog at both sizes (live check found desktop had a permanent inline panel that could not close, and the phone sheet could sit under the guidance card): bottom sheet on phone, overlay panel on the right on desktop, closed by default, backdrop tap / Escape / Close dismiss it, focus moves to Close on open and returns to the Utilities button.
 - Dialog and backdrop sit above the guidance card, header and map controls; chips still wrap with every utility visible, sheet scrolls internally, safe-area padding, no overflow-x.

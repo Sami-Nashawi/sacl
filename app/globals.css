@@ -971,3 +971,14 @@ main.mapfirst .nextpart .btn { min-height: 48px; }
 @media (min-width: 900px) {
   .linechooser { left: auto; width: min(420px, calc(100% - 2 * var(--s3))); }
 }
+
+/* 12. Per-page skeletons (2027-01-02): shapes reuse each page's real grids;
+   only the fills are new. Shimmer stops under prefers-reduced-motion (sec. 9). */
+[data-skeleton] { pointer-events: none; }
+[data-skeleton] .stat { justify-items: center; }
+[data-skeleton] .toolbar .skel { width: 100%; }
+.skel-drop { display: grid; justify-items: center; gap: var(--s3); }
+.skel-center { display: grid; justify-items: center; }
+.skel-map { background: linear-gradient(110deg, var(--card-2) 25%, #24352b 37%, var(--card-2) 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; border: 1px solid var(--edge); }
+main.mapfirst .hero .skel { margin: 0; }
+main.mapfirst .hero > .skel { margin: 0 auto; }

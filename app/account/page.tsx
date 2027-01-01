@@ -4,6 +4,7 @@ import { usePageTitle } from "@/lib/use-page-title";
 import { useEffect, useState } from "react";
 import AppHeader from "@/components/AppHeader";
 import { useSession } from "@/components/SessionProvider";
+import { AccountSkeleton } from "@/components/ui";
 import { apiFetch, friendlyError } from "@/lib/api";
 
 // Your account: who you are, and change your password.
@@ -31,6 +32,7 @@ export default function Account() {
     setBusy(false);
   };
 
+  if (!user) return <AccountSkeleton />;
   return (
     <>
       <AppHeader title="Account" back={!user?.mustChangePassword} />

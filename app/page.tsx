@@ -5,7 +5,7 @@ import { fmtCount, fmtLength } from "@/lib/format";
 import { isProposedKind } from "@/lib/utility";
 import { useEffect, useMemo, useState } from "react";
 import AppHeader from "@/components/AppHeader";
-import { EmptyState, ErrorState, ListSkeleton, SlowNote, TopProgress } from "@/components/ui";
+import { DashboardSkeleton, EmptyState, ErrorState, SlowNote, TopProgress } from "@/components/ui";
 import { cachedList, fetchList } from "@/lib/cables-client";
 import { fromLatLon } from "@/lib/geo";
 import { groupLayouts } from "@/lib/cable-types";
@@ -59,6 +59,10 @@ export default function Home() {
   const totalLines = all.reduce((n, l) => n + l.lines, 0);
   const totalLength = all.reduce((n, l) => n + l.lengthM, 0);
 
+  // First load (nothing cached): whole page is its matching skeleton — no
+  // fixed headings/toolbar over empty space. Cached copy: real content +
+  // top progress only, never a skeleton flashed over real data.
+  if (!res.data && !res.error) return <><DashboardSkeleton /><SlowNote show={res.slow} /></>;
   return (
     <>
       <TopProgress active={res.refreshing && !!res.data} />
@@ -90,7 +94,6 @@ export default function Home() {
           </div>
         )}
         <section className="list cards">
-          {!res.data && !res.error && <><ListSkeleton /><SlowNote show={res.slow} /></>}
           {!res.data && res.error && <ErrorState message={res.error} onRetry={res.reload} />}
           {res.data && res.data.cables.length === 0 && (
             <EmptyState title="No layouts yet" text={user?.role === "admin" ? "Add your first layout from a DXF drawing." : "An administrator needs to add a layout first."}
